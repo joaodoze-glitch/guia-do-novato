@@ -23,8 +23,6 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
       - name: Preparar os arquivos do app
         run: |
           mkdir -p build/www
@@ -43,20 +41,8 @@ jobs:
 
       - name: Colocar a logo do Pupu's no ícone
         run: |
-          cd build/android/app/src/main/res
-          rm -rf mipmap-anydpi-v26
-          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            n=${d%%:*}; s=${d##*:}
-            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do
-              convert ../../../../../../apk/logo-src.jpg -resize ${s}x${s} -background white -gravity center -extent ${s}x${s} mipmap-$n/$f.png
-            done
-          done
-          for f in drawable*/splash.png; do
-            [ -f "$f" ] || continue
-            sz=$(identify -format "%wx%h" "$f")
-            w=${sz%x*}; h=${sz#*x}; m=$(( w < h ? w : h )); l=$(( m * 45 / 100 ))
-            convert ../../../../../../apk/logo-src.jpg -resize ${l}x${l} -background white -gravity center -extent ${w}x${h} "$f"
-          done
+          pip install pillow
+          python3 apk/icones.py apk/logo-src.jpg build/android/app/src/main/res
 
       - name: Montar o APK
         run: |
