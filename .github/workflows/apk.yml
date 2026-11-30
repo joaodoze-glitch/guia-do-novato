@@ -26,14 +26,14 @@ jobs:
       - name: Preparar os arquivos do app
         run: |
           mkdir -p build/www
-          cp index.html data.js i18n.js config.js logo.jpg capa.jpg manifest.webmanifest sw.js build/www/
+          cp index.html data.js i18n.js config.js logo.jpg capa.jpg j12.jpg manifest.webmanifest sw.js build/www/
           cp -r icons fotos build/www/
           cd build
           cat > package.json <<'EOF'
           {"name":"guia-do-novato","version":"1.0.0","private":true}
           EOF
           cat > capacitor.config.json <<'EOF'
-          {"appId":"com.pupus.guiadonovato","appName":"Guia do Novato","webDir":"www","android":{"backgroundColor":"#0c0c0e"}}
+          {"appId":"com.pupus.guiadonovato","appName":"Guia do Novato","webDir":"www","android":{"backgroundColor":"#1a212b"}}
           EOF
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap add android
