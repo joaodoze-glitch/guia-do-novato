@@ -208,9 +208,18 @@ body.noedit [data-pedit],body.noedit [data-prnew],body.noedit [data-predit],body
 .modal p{margin:0 0 16px}
 @media(max-width:600px){.logo{width:80px;height:80px}.brand h1{font-size:26px}header .deco{width:56vw;opacity:.55}.hl{grid-template-columns:minmax(0,1fr) 80px 44px}.ph h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#j12{position:fixed;inset:0;z-index:9999;background:#0c0c0e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s ease}
+#j12.out{opacity:0;pointer-events:none}
+#j12 .w{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:900;font-size:clamp(36px,13vw,60px);letter-spacing:.14em;color:#fff;display:flex;align-items:center;gap:16px;animation:j12in .7s ease both}
+#j12 .n{background:linear-gradient(135deg,#f5c542,#e08a1e);color:#0c0c0e;border-radius:14px;padding:2px 14px;letter-spacing:2px}
+#j12 .l{width:0;height:3px;border-radius:2px;background:linear-gradient(90deg,#f5c542,#e08a1e);animation:j12l .9s .3s ease forwards}
+@keyframes j12in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes j12l{to{width:180px}}
 </style>
 </head>
 <body>
+<div id="j12" aria-hidden="true"><div class="w"><span>JOAO</span><span class="n">12</span></div><div class="l"></div></div>
+<script>setTimeout(function(){var e=document.getElementById('j12');e.classList.add('out');setTimeout(function(){e.remove()},600)},1700)</script>
 <header>
   <svg class="deco" viewBox="0 0 300 200" aria-hidden="true">
     <g fill="#3fc2c2" opacity=".35"><path d="M228 182c-6-52 10-96 52-128-4 50-20 94-52 128z"/><path d="M228 182c-30-34-70-46-112-40 34 28 72 42 112 40z"/></g>

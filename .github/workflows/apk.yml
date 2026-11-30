@@ -33,7 +33,7 @@ jobs:
           {"name":"guia-do-novato","version":"1.0.0","private":true}
           EOF
           cat > capacitor.config.json <<'EOF'
-          {"appId":"com.pupus.guiadonovato","appName":"Guia do Novato","webDir":"www","android":{"backgroundColor":"#f2f7f7"}}
+          {"appId":"com.pupus.guiadonovato","appName":"Guia do Novato","webDir":"www","android":{"backgroundColor":"#0c0c0e"}}
           EOF
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap add android
