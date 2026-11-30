@@ -1,0 +1,76 @@
+name: Gerar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Preparar os arquivos do app
+        run: |
+          mkdir -p build/www
+          cp index.html data.js i18n.js config.js logo.jpg capa.jpg manifest.webmanifest sw.js build/www/
+          cp -r icons fotos build/www/
+          cd build
+          cat > package.json <<'EOF'
+          {"name":"guia-do-novato","version":"1.0.0","private":true}
+          EOF
+          cat > capacitor.config.json <<'EOF'
+          {"appId":"com.pupus.guiadonovato","appName":"Guia do Novato","webDir":"www","android":{"backgroundColor":"#f2f7f7"}}
+          EOF
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npx cap add android
+          npx cap sync android
+
+      - name: Colocar a logo do Pupu's no ícone
+        run: |
+          cd build/android/app/src/main/res
+          rm -rf mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; s=${d##*:}
+            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              convert ../../../../../../apk/logo-src.jpg -resize ${s}x${s} -background white -gravity center -extent ${s}x${s} mipmap-$n/$f.png
+            done
+          done
+          for f in drawable*/splash.png; do
+            [ -f "$f" ] || continue
+            sz=$(identify -format "%wx%h" "$f")
+            w=${sz%x*}; h=${sz#*x}; m=$(( w < h ? w : h )); l=$(( m * 45 / 100 ))
+            convert ../../../../../../apk/logo-src.jpg -resize ${l}x${l} -background white -gravity center -extent ${w}x${h} "$f"
+          done
+
+      - name: Montar o APK
+        run: |
+          mkdir -p ~/.android
+          cp apk/debug.keystore ~/.android/debug.keystore
+          cd build/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../GuiaDoNovato.apk
+
+      - name: Publicar para baixar
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Guia do Novato v${{ github.run_number }}
+          make_latest: true
+          files: GuiaDoNovato.apk
