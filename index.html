@@ -155,6 +155,12 @@ main{max-width:760px;margin:0 auto;padding:18px max(4vw,16px)}
 .fi.alert p{font-weight:600}
 .srch{display:flex;gap:8px;margin-bottom:6px}
 .srch input{flex:1;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+.sci{font-style:italic;color:var(--mute);font-size:15px;margin:-8px 0 10px}
+.pcard .sci{margin:0;font-size:13px}
+.badge{display:inline-block;background:#fdecea;color:var(--coral);font-weight:700;font-size:12px;border-radius:20px;padding:2px 9px;margin-top:6px}
+.badge.ok{background:var(--leaf2);color:var(--leaf)}
+.fi.pu span,.fi.pu p{color:var(--leaf)}
+.noph{width:92px;height:92px;border-radius:10px;background:var(--leaf2);display:grid;place-items:center;font-size:38px}
 .cat{font-size:24px;color:var(--leaf);margin:18px 0 8px}
 .hero{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin-bottom:14px;background:var(--leaf2)}
 .card.hasph{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:start}
@@ -170,7 +176,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .brand h1{font-size:30px;font-weight:800;margin:0}
 .brand .sub{font-size:15px;opacity:.85}
 .mine{font-size:12px;font-weight:600;color:var(--coral);border:1px solid var(--coral);border-radius:10px;padding:0 6px;white-space:nowrap}
-body.noedit [data-pedit],body.noedit [data-prnew],body.noedit [data-predit],body.noedit [data-prdel],body.noedit [data-mnew],body.noedit [data-medit],body.noedit [data-sub=editar]{display:none!important}
+body.noedit [data-pcnew],body.noedit [data-pcedit],body.noedit [data-pcdel],body.noedit [data-pedit],body.noedit [data-prnew],body.noedit [data-predit],body.noedit [data-prdel],body.noedit [data-mnew],body.noedit [data-medit],body.noedit [data-sub=editar]{display:none!important}
 .bimg{display:block;width:100%;border-radius:10px;margin-top:10px;background:var(--leaf2)}
 .zoom{display:block;text-decoration:none;color:var(--mute);font-size:13px;text-align:center}
 .nbs{display:flex;flex-direction:column;gap:6px;flex:none}
@@ -293,7 +299,7 @@ const TURNOS=['Abertura','Durante o turno','Fechamento','Semanal','Outro'];
 const TABS=[['checklist','Checklist'],['regras','Regras'],['posturas','Ciclo de serviço'],['estudo','Estudo'],['drinks','Drinks'],['alergias','Alergias'],['historia','História'],['pancs','PANCs'],['guia','Guia'],['detalhes','Detalhes']];
 const PAGES={regras:'Regras',posturas:'Ciclo de serviço',historia:'História',pancs:'PANCs',guia:'Guia',detalhes:'Detalhes'};
 let HOJE=ymd(new Date());
-const st={tab:'checklist',sub:'hoje',open:null,draft:null,obsOpen:null,listas:[],marcas:[],meus:[],hist:[],pag:{},pdraft:null,pratos:[],dk:{open:null,draft:null,q:''},al:{sel:[],kind:'pratos'},est:{seg:'cardapio',open:null,draft:null,q:'',mdraft:null,deck:'tudo'},molhos:[],book:{closed:true,anim:false,ch:-1,turn:false},ei:0,show:false,quiz:null,score:[0,0]};
+const st={tab:'checklist',sub:'hoje',open:null,draft:null,obsOpen:null,listas:[],marcas:[],meus:[],hist:[],pag:{},pdraft:null,pratos:[],dk:{open:null,draft:null,q:''},al:{sel:[],kind:'pratos'},est:{seg:'cardapio',open:null,draft:null,q:'',mdraft:null,deck:'tudo'},molhos:[],pancs:[],pc:{open:null,q:'',g:'Todas',draft:null},book:{closed:true,anim:false,ch:-1,turn:false},ei:0,show:false,quiz:null,score:[0,0]};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- armazenamento: nuvem (db) ou local ---------- */
@@ -318,6 +324,7 @@ function subscribe(){
   store.watch('me',['data','>=',cutoff()],r=>{ok();st.hist=r;st.marcas=r.filter(m=>m.data===HOJE);render()},fail);
   store.watch('me',['tipo','==','item'],r=>{ok();st.meus=r;render()},fail);
   store.watch('molhos',null,r=>{ok();st.molhos=r.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));render()},fail);
+  store.watch('pancs',null,r=>{ok();st.pancs=r.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));render()},fail);
   store.watch('pratos',null,r=>{ok();st.pratos=r.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));render()},fail);
   store.watch('paginas',null,r=>{ok();st.pag={};r.forEach(p=>st.pag[p.id]=p);render()},fail);
 }
@@ -530,19 +537,56 @@ function vProva(){
   ${q.pick!==null?`${q.pick>=0&&q.opts[q.pick].id!==q.p.id&&q.p.alergenos?'':''}<div class="wrap"><button class="btn ghost" data-pr="${esc(q.p.id)}" data-fromq>Ver ficha</button><button class="btn" data-next>Próxima</button></div>`:''}</div>`;
 }
 
+
+/* ---------- PANCs: fichas ---------- */
+const GRUPOS=['Folhas','Flores','Frutos e sementes','Raízes e tubérculos'];
+const PCF=[['parte','Parte que se come'],['como','Como usar na cozinha'],['cuidado','Cuidados'],['curiosidade','Curiosidade para contar ao cliente'],['pupus','No Pupu\'s']];
+const pcImg=p=>p.src&&/^fotos\/[a-z0-9_.-]+$/i.test(p.src)?p.src:(p.foto?fotoURL(p.foto):'');
+function vPancs(){
+  if(st.pdraft&&st.pdraft.k==='pancs')return vPage('pancs');
+  const C=st.pc,L=st.pancs;
+  if(C.draft)return vPancEd();
+  if(C.open){const p=L.find(x=>x.id===C.open);if(p){const im=pcImg(p);return `<button class="back" data-pcback>← PANCs</button>
+    <div class="ficha">${im?`<img class="hero" src="${esc(im)}" alt="Foto de ${esc(p.nome)}" loading="lazy">`:''}<span class="kick">${esc(p.grupo||'')}</span><h3>${esc(p.nome)}</h3>
+    <p class="sci">${esc(p.cientifico||'')}${p.familia?' · '+esc(p.familia):''}</p>
+    ${p.cozida?'<span class="badge">⚠ Só se come cozida</span>':''}
+    ${PCF.filter(([k])=>p[k]).map(([k,t])=>`<div class="fi ${k==='cuidado'?'alert':k==='pupus'?'pu':''}"><span>${t}</span><p>${esc(p[k])}</p></div>`).join('')}
+    <div class="wrap" style="margin-top:16px"><button class="btn ghost sm" data-pcedit="${esc(p.id)}">Editar PANC</button><button class="btn warn sm" data-pcdel="${esc(p.id)}">Excluir PANC</button></div></div>`}C.open=null}
+  const pg=st.pag.pancs;const nomes=new Set(L.map(x=>(x.nome||'').toLowerCase()));
+  const blocos=(pg?.blocos||[]).filter(b=>!nomes.has((b.titulo||'').toLowerCase()));
+  const head=`<div class="ph"><div><h2>PANCs</h2>${pg?.intro?`<p class="intro">${esc(pg.intro)}</p>`:''}</div><button class="btn ghost sm" data-pedit="pancs">Editar</button></div>`+
+    (blocos.length?`<div class="cards">${blocos.map(b=>`<div class="card"><h3>${esc(b.titulo)}</h3>${b.texto?`<p>${esc(b.texto)}</p>`:''}</div>`).join('')}</div>`:'');
+  const q=C.q.toLowerCase();
+  const list=L.filter(p=>(C.g==='Todas'||(C.g==='cozida'?p.cozida:p.grupo===C.g))&&(!q||[p.nome,p.cientifico,p.parte,p.como].join(' ').toLowerCase().includes(q)));
+  const chips=`<div class="chips" style="margin:14px 0 10px">${[['Todas','Todas'],...GRUPOS.map(g=>[g,g]),['cozida','⚠ Só cozida']].map(([k,t])=>`<button class="chip ${C.g===k?'on':''}" data-pcg="${esc(k)}">${t}</button>`).join('')}</div>`;
+  const card=p=>{const im=pcImg(p);return `<button class="card hasph pcard" data-pco="${esc(p.id)}">${im?`<img class="thumb" src="${esc(im)}" alt="" loading="lazy">`:'<span class="noph" aria-hidden="true">🌿</span>'}<div><h3>${esc(p.nome)}</h3><p class="sci">${esc(p.cientifico||'')}</p>${p.parte?`<p>${esc(p.parte)}</p>`:''}${p.cozida?'<span class="badge">⚠ Só cozida</span>':''}</div></button>`};
+  const gs=C.g==='Todas'||C.g==='cozida'?GRUPOS:[C.g];
+  const body=list.length?gs.map(g=>{const a=list.filter(p=>(p.grupo||'Folhas')===g);return a.length?`<h3 class="cat">${esc(g)}</h3><div class="cards">${a.map(card).join('')}</div>`:''}).join(''):'<div class="empty"><p>Nenhuma PANC encontrada.</p></div>';
+  return head+`<div class="srch" style="margin-top:14px"><input id="pcq" type="search" placeholder="Buscar PANC, nome científico ou uso" value="${esc(C.q)}"><button class="btn" data-pcnew>+ PANC</button></div>`+chips+`<p class="meta">${list.length} de ${L.length} PANCs</p>`+body;
+}
+function vPancEd(){const d=st.pc.draft;const isNew=!st.pancs.some(x=>x.id===d.id);
+  return `<button class="back" data-pcc>← Voltar sem salvar</button><div class="ed"><h2>${isNew?'Nova PANC':'Editar PANC'}</h2>
+  <label>Nome popular<input data-pcf="nome" value="${esc(d.nome||'')}" placeholder="Ex.: Ora-pro-nóbis"></label>
+  <label>Nome científico<input data-pcf="cientifico" value="${esc(d.cientifico||'')}" placeholder="Ex.: Pereskia aculeata"></label>
+  <label>Família<input data-pcf="familia" value="${esc(d.familia||'')}" placeholder="Ex.: Cactaceae"></label>
+  <label>Grupo<select data-pcf="grupo">${GRUPOS.map(g=>`<option ${g===(d.grupo||'Folhas')?'selected':''}>${g}</option>`).join('')}</select></label>
+  ${PCF.map(([k,t])=>`<label>${t}<textarea data-pcf="${k}">${esc(d[k]||'')}</textarea></label>`).join('')}
+  <label class="row" style="justify-content:flex-start;gap:10px"><input type="checkbox" data-pcf="cozida" ${d.cozida?'checked':''} style="width:24px;height:24px"> Só se come cozida</label>
+  <div class="wrap"><button class="btn" data-pcsave>Salvar</button>${isNew?'':'<button class="btn warn" data-pcdel="'+esc(d.id)+'">Excluir</button>'}</div></div>`}
+
 /* ---------- render ---------- */
 function render(){
   $('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" class="${st.tab===k?'on':''}">${t}</button>`).join('');
-  const v=$('#view');const keep=document.activeElement?.id==='obsin'?$('#obsin').value:null;const qf=document.activeElement?.id==='prq';
-  if((st.pdraft||st.est.draft||st.dk.draft||st.est.mdraft)&&document.activeElement?.closest?.('.ed'))return; /* não apaga o que está sendo digitado */
-  v.innerHTML=st.tab==='checklist'?vChecklist():st.tab==='estudo'?vEstudo():st.tab==='drinks'?vDrinks():st.tab==='alergias'?vAlergias():vPage(st.tab);
+  const v=$('#view');const keep=document.activeElement?.id==='obsin'?$('#obsin').value:null;const qf=document.activeElement?.id==='prq'||document.activeElement?.id==='pcq';const qid=document.activeElement?.id;
+  if((st.pdraft||st.est.draft||st.dk.draft||st.est.mdraft||st.pc.draft)&&document.activeElement?.closest?.('.ed'))return; /* não apaga o que está sendo digitado */
+  v.innerHTML=st.tab==='checklist'?vChecklist():st.tab==='estudo'?vEstudo():st.tab==='drinks'?vDrinks():st.tab==='alergias'?vAlergias():st.tab==='pancs'?vPancs():vPage(st.tab);
   if(keep!==null&&$('#obsin')){$('#obsin').value=keep;$('#obsin').focus()}
-  if(qf&&$('#prq')){const i=$('#prq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+  if(qf&&$('#'+qid)){const i=$('#'+qid);i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 }
 
 /* ---------- eventos ---------- */
 const curLista=()=>st.listas.find(x=>x.id===st.open);
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.open=null;st.delMode=false;if(st.tab==='historia')st.book={closed:true,anim:false,ch:-1,turn:false};st.pdraft=null;st.show=false;render();b.scrollIntoView({inline:'nearest',block:'nearest'});scrollTo(0,0)});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.open=null;st.delMode=false;if(st.tab==='historia')st.book={closed:true,anim:false,ch:-1,turn:false};st.pdraft=null;st.pc.open=null;st.pc.draft=null;st.show=false;render();b.scrollIntoView({inline:'nearest',block:'nearest'});scrollTo(0,0)});
 $('#view').addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-tick]');if(!t)return;const D=t.dataset;
   if(D.sub){st.sub=D.sub;st.open=null;st.draft=null;render()}
@@ -602,6 +646,15 @@ $('#view').addEventListener('click',async e=>{
   else if(D.bfrm!==undefined){const b=st.pdraft.blocos[+D.bfrm];b.foto='';b.src='';draw()}
   else if('fotorm' in D){S().draft.foto='';draw()}
   else if('reveal' in D){st.show=true;render()}
+  else if(D.pcg){st.pc.g=D.pcg;render()}
+  else if(D.pco){st.pc.open=D.pco;render();scrollTo(0,0)}
+  else if('pcback' in D){st.pc.open=null;render()}
+  else if('pcnew' in D){st.pc.draft={id:'p'+uid(),nome:'',grupo:'Folhas',cozida:false};draw();scrollTo(0,0)}
+  else if(D.pcedit){const p=st.pancs.find(x=>x.id===D.pcedit);if(p){st.pc.draft={...p};draw();scrollTo(0,0)}}
+  else if('pcc' in D){st.pc.draft=null;draw()}
+  else if('pcsave' in D){const {id,...v}=st.pc.draft;if(!(v.nome||'').trim()){toast('Escreva o nome da PANC');return}
+    try{await store.set('pancs',id,v);st.pc.draft=null;st.pc.open=id;toast('Salvo');draw()}catch(err){toast('Não salvou: '+(err?.message||'tente de novo'))}}
+  else if(D.pcdel){const p=st.pancs.find(x=>x.id===D.pcdel)||st.pc.draft;if(p&&await ask('Excluir “'+(p.nome||'')+'”?')){try{await store.del('pancs',D.pcdel);st.pc.draft=null;st.pc.open=null;draw()}catch(err){toast('Não excluiu')}}}
   else if('again' in D){st.ei++;st.show=false;render()}
   else if(D.sei){const s=ls.get(seiKey(),[]);if(!s.includes(D.sei))s.push(D.sei);ls.set(seiKey(),s);st.show=false;render()}
   else if('reset' in D){ls.set(seiKey(),[]);st.ei=0;render()}
@@ -632,6 +685,8 @@ $('#view').addEventListener('input',e=>{const T=e.target.dataset;
   if(S().draft&&T.pp)S().draft[T.pp]=e.target.value;
   if(st.est.mdraft&&T.mm)st.est.mdraft[T.mm]=e.target.value;
   if(e.target.id==='prq'){S().q=e.target.value;render()}
+  if(e.target.id==='pcq'){st.pc.q=e.target.value;render()}
+  if(st.pc.draft&&T.pcf)st.pc.draft[T.pcf]=e.target.type==='checkbox'?e.target.checked:e.target.value;
   if(st.pdraft){if(T.pf)st.pdraft.intro=e.target.value;if(T.pb)st.pdraft.blocos[+T.i][T.pb]=e.target.value}});
 $('#view').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='obsin'){const l=curLista();const id=st.obsOpen.slice(st.open.length+1);const it=l&&itensDe(l).find(x=>x.id===id);if(it)saveObs(l,it,e.target.value.trim())}});
 $('#nome').value=ls.get('ck_nome','');
@@ -644,9 +699,10 @@ render();
 CAN=false;document.body.classList.add('noedit');
 {const CFG=window.FIREBASE||{};const BK=window.BACKEND||null;const HAS=!!BK||!!(CFG.projectId&&CFG.apiKey&&!/COLE/i.test(CFG.apiKey));
  const DOC=()=>'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(CFG.projectId)+'/databases/(default)/documents/guia/conteudo';
- const CONT=['listas','paginas','pratos','molhos'];
+ const CONT=['listas','paginas','pratos','molhos','pancs'];
+ const fillD=nd=>{CONT.forEach(c=>{if(!Array.isArray(nd[c]))nd[c]=JSON.parse(JSON.stringify((window.DATA||{})[c]||[]))});return nd};
  let D=JSON.parse(JSON.stringify(window.DATA||{listas:[],paginas:[],pratos:[],molhos:[]}));D.atualizado=D.atualizado||'';
- try{const c=JSON.parse(localStorage.getItem('ck_conteudo')||'null');if(c&&c.listas&&(c.atualizado||'')>(D.atualizado||''))D=c}catch(e){}
+ try{const c=JSON.parse(localStorage.getItem('ck_conteudo')||'null');if(c&&c.listas&&(c.atualizado||'')>(D.atualizado||''))D=fillD(c)}catch(e){}
  const W={};const emit=c=>(W[c]||[]).forEach(f=>f());const emitAll=()=>CONT.forEach(emit);
  const fmt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
  const modeTxt=()=>{$('#mode').textContent=CAN?'Gerenciando · suas mudanças vão para a equipe':'Funciona sem internet · versão '+(window.APP_VERSION||'')+(D.atualizado?' · conteúdo de '+fmt(D.atualizado):'')};
@@ -666,8 +722,8 @@ CAN=false;document.body.classList.add('noedit');
    const r=await fetch(DOC()+'?updateMask.fieldPaths=json&updateMask.fieldPaths=atualizado',{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(D)},atualizado:{stringValue:D.atualizado}}})});
    if(!r.ok)throw new Error(r.status===403?'sem permissão (confira as regras do Firebase)':'erro '+r.status);toast('Salvo · a equipe recebe quando abrir o app')}
    catch(e){pend=true;toast('Não enviou: '+e.message+'. Tento de novo na próxima mudança.')}}
- async function buscar(){if(!HAS||navigator.onLine===false)return;try{if(BK){const v=await BK.load();if(v&&v.atualizado>(D.atualizado||'')&&!pend){const nd=JSON.parse(v.json);if(nd&&nd.listas){D=nd;cacheD();emitAll();modeTxt()}}return}const r=await fetch(DOC()+'?key='+encodeURIComponent(CFG.apiKey),{cache:'no-store'});if(!r.ok)return;
-   const j=await r.json();const t=j?.fields?.atualizado?.stringValue||'';if(t&&t>(D.atualizado||'')&&!pend){const nd=JSON.parse(j.fields.json.stringValue);if(nd&&nd.listas){D=nd;cacheD();emitAll();modeTxt()}}}catch(e){}}
+ async function buscar(){if(!HAS||navigator.onLine===false)return;try{if(BK){const v=await BK.load();if(v&&v.atualizado>(D.atualizado||'')&&!pend){const nd=JSON.parse(v.json);if(nd&&nd.listas){D=fillD(nd);cacheD();emitAll();modeTxt()}}return}const r=await fetch(DOC()+'?key='+encodeURIComponent(CFG.apiKey),{cache:'no-store'});if(!r.ok)return;
+   const j=await r.json();const t=j?.fields?.atualizado?.stringValue||'';if(t&&t>(D.atualizado||'')&&!pend){const nd=JSON.parse(j.fields.json.stringValue);if(nd&&nd.listas){D=fillD(nd);cacheD();emitAll();modeTxt()}}}catch(e){}}
  store={watch:(c,q,cb)=>{if(CONT.includes(c)){const f=()=>cb((D[c]||[]).map(x=>({...x})));(W[c]=W[c]||[]).push(f);f();return}return local.watch(c,lq(q),cb)},
   set:(c,id,v)=>{if(!CONT.includes(c))return local.set(c,id,v);if(!CAN)return Promise.reject(new Error('somente o dono edita'));
     const a=D[c]||(D[c]=[]);const i=a.findIndex(x=>x.id===id);const n={...v,id};i<0?a.push(n):a[i]=n;emit(c);salvar();return Promise.resolve()},
