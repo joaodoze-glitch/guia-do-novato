@@ -215,6 +215,11 @@ body.noedit [data-pcnew],body.noedit [data-pcedit],body.noedit [data-pcdel],body
 @media(max-width:600px){.logo{width:80px;height:80px}.brand h1{font-size:26px}header .deco{width:56vw;opacity:.55}.hl{grid-template-columns:minmax(0,1fr) 80px 44px}.ph h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #j12{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 50%,#232a36 0%,#1a212b 55%,#141a22 100%);display:flex;align-items:center;justify-content:center;transition:opacity .5s ease}
+#rl{position:fixed;inset:0;z-index:9998;background:linear-gradient(160deg,#0b6f73 0%,#0e4f6e 55%,#7a1f6e 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s ease}
+#rl.out{opacity:0;pointer-events:none}
+#rl img{width:min(62vw,280px);aspect-ratio:1;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.35);opacity:0;transform:scale(.9);transition:opacity .6s ease,transform .8s ease}
+#rl b{font-family:"Baloo 2",system-ui,sans-serif;font-size:30px;color:#fff;opacity:0;transition:opacity .6s .25s ease}
+#rl.in img{opacity:1;transform:none}#rl.in b{opacity:1}
 #j12.out{opacity:0;pointer-events:none}
 #j12 img{width:min(118vw,620px);max-width:none;height:auto;-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 71%);mask-image:radial-gradient(circle,#000 52%,transparent 71%);animation:j12in .8s ease both}
 @keyframes j12in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
@@ -222,7 +227,10 @@ body.noedit [data-pcnew],body.noedit [data-pcedit],body.noedit [data-pcdel],body
 </head>
 <body>
 <div id="j12" aria-hidden="true"><img src="j12.jpg" alt=""></div>
-<script>setTimeout(function(){var e=document.getElementById('j12');e.classList.add('out');setTimeout(function(){e.remove()},600)},1700)</script>
+<div id="rl" aria-hidden="true"><img src="logo.jpg" alt=""><b>Guia do Novato</b></div>
+<script>(function(){var j=document.getElementById('j12'),r=document.getElementById('rl');
+setTimeout(function(){j.classList.add('out');r.classList.add('in');setTimeout(function(){j.remove()},600)},1700);
+setTimeout(function(){r.classList.add('out');setTimeout(function(){r.remove()},600)},3600)})()</script>
 <header>
   <svg class="deco" viewBox="0 0 300 200" aria-hidden="true">
     <g fill="#3fc2c2" opacity=".35"><path d="M228 182c-6-52 10-96 52-128-4 50-20 94-52 128z"/><path d="M228 182c-30-34-70-46-112-40 34 28 72 42 112 40z"/></g>
