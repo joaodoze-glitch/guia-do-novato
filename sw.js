@@ -1,4 +1,4 @@
-const VERSION='2026.12.07-3';
+const VERSION='2026.12.10-1';
 const CACHE='guia-novato-'+VERSION;
 const CORE=['./','index.html','data.js','logo.jpg','capa.jpg','j12.jpg','config.js','i18n.js','manifest.webmanifest','icons/icon-192.png','icons/apple-touch-180.png','icons/icon-512.png','icons/maskable-512.png','fotos/montagem-passos.jpg','fotos/mesa-perfeita.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});

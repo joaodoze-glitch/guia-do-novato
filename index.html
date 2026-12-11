@@ -74,6 +74,10 @@ main{max-width:760px;margin:0 auto;padding:18px max(4vw,16px)}
 .chk svg{width:20px;height:20px;opacity:0}
 .item.ok .chk{background:var(--leaf)}.item.ok .chk svg{opacity:1}
 .txt{flex:1;cursor:pointer;padding-top:4px}
+.item.skip .chk{background:var(--paper);color:var(--mute);font-weight:800;font-size:20px;border-style:dashed}
+.item.skip .txt b{text-decoration:line-through;text-decoration-color:var(--mute);color:var(--mute)}
+.item.skip .stamp{color:var(--mute)}
+.nb.skip-b.on{border-color:var(--coral);color:var(--coral)}
 .item.ok .txt b{text-decoration:line-through;text-decoration-color:var(--mute);color:var(--mute)}
 .txt b{font-weight:500}
 .stamp{display:inline-block;margin-top:4px;font-size:13px;color:var(--coral);font-weight:600;white-space:nowrap}
@@ -266,6 +270,7 @@ const fm=(k,...a)=>{const d=L10();const t=d&&d.f[k];return t?t.replace(/\{(\d)\}
 const als=x=>x.split(' + ').map(tr).join(' + ');
 const RULES=[
  [/^(\d+) de (\d+) feitos$/,m=>fm('feitos',m[1],m[2])],
+ [/^(\d+) não precisou$/,m=>fm('naoprec',m[1])],
  [/^(\d+) de (\d+) que você já sabe$/,m=>fm('sabe_voce',m[1],m[2])],
  [/^(\d+) de (\d+) que (.+) já sabe$/,m=>fm('sabe_nome',m[1],m[2],m[3])],
  [/^Etapa (\d+) de (\d+)$/,m=>fm('etapa',m[1],m[2])],
@@ -344,7 +349,15 @@ async function tick(l,it){
   if(!nome()){toast('Escreva seu nome no topo antes de ticar');$('#nome').focus();return}
   const id=HOJE+'_'+l.id+'_'+it.id;if(busy.has(id))return;busy.add(id);
   const m=st.marcas.find(x=>x.id===id);
-  try{if(m)await store.del('me',id);else await store.set('me',id,{tipo:'marca',data:HOJE,lista:l.id,item:it.id,por:nome(),hora:hhmm(),obs:''})}
+  try{if(m&&!m.skip)await store.del('me',id);else await store.set('me',id,{tipo:'marca',data:HOJE,lista:l.id,item:it.id,por:nome(),hora:hhmm(),obs:m?.obs||''})}
+  catch(e){toast('Não salvou: '+(e?.message||'tente de novo'))}
+  busy.delete(id);
+}
+async function skip(l,it){
+  if(!nome()){toast('Escreva seu nome no topo antes de ticar');$('#nome').focus();return}
+  const id=HOJE+'_'+l.id+'_'+it.id;if(busy.has(id))return;busy.add(id);
+  const m=st.marcas.find(x=>x.id===id);
+  try{if(m&&m.skip)await store.del('me',id);else await store.set('me',id,{tipo:'marca',data:HOJE,lista:l.id,item:it.id,por:nome(),hora:hhmm(),obs:m?.obs||'',skip:true})}
   catch(e){toast('Não salvou: '+(e?.message||'tente de novo'))}
   busy.delete(id);
 }
@@ -358,7 +371,7 @@ function ask(t){return new Promise(r=>{$('#mtxt').textContent=t;$('#modal').clas
 
 /* ---------- Checklist ---------- */
 const itensDe=l=>[...(l.itens||[]),...st.meus.filter(x=>x.lista===l.id).map(x=>({id:x.id,txt:x.txt,own:true}))];
-const prog=(l,ms)=>{const I=itensDe(l);const n=I.length,f=I.filter(it=>ms.some(m=>m.lista===l.id&&m.item===it.id)).length;return{n,f,p:n?Math.round(f/n*100):0}};
+const prog=(l,ms)=>{const I=itensDe(l);const mk=it=>ms.find(m=>m.lista===l.id&&m.item===it.id);const s=I.filter(it=>mk(it)?.skip).length,n=I.length-s,f=I.filter(it=>{const m=mk(it);return m&&!m.skip}).length;return{n,f,s,p:n?Math.round(f/n*100):(s?100:0)}};
 function vChecklist(){
   const seg=`<div class="seg">${[['hoje','Hoje'],['historico','Histórico'],['editar','Editar listas']].map(([k,t])=>`<button data-sub="${k}" class="${st.sub===k?'on':''}">${t}</button>`).join('')}</div>`;
   if(st.sub==='historico')return seg+vHist();
@@ -374,13 +387,13 @@ function vLista(l){
   const p=prog(l,st.marcas);
   return `<button class="back" data-back>← Todos os checklists</button>
   <div class="ticket"><div class="thead"><div class="row"><h2>${esc(l.nome)}</h2><span class="pct">${p.p}%</span></div>
-  <div class="meta"><span>${esc(l.turno||'')}</span><span>${p.f} de ${p.n} feitos</span></div><div class="bar ${p.p===100?'done':''}"><i style="width:${p.p}%"></i></div>
+  <div class="meta"><span>${esc(l.turno||'')}</span><span>${p.f} de ${p.n} feitos</span>${p.s?`<span>${p.s} não precisou</span>`:''}</div><div class="bar ${p.p===100?'done':''}"><i style="width:${p.p}%"></i></div>
   ${CAN?`<div class="wrap" style="margin-top:12px"><button class="btn sm ${st.delMode?'':'warn'}" data-delmode>${st.delMode?'Pronto':'Excluir itens'}</button></div>`:''}</div>
   ${itensDe(l).map(it=>{const m=st.marcas.find(x=>x.lista===l.id&&x.item===it.id);const k=l.id+'_'+it.id;
-    return `<div class="item ${m?'ok':''}"><button class="chk" data-tick="${esc(it.id)}" aria-label="Marcar ${esc(it.txt)}">${check}</button>
-    <div class="txt" data-tick="${esc(it.id)}"><b>${esc(it.txt)}</b>${it.own?' <span class="mine">só seu</span>':''}${m?`<br><span class="stamp">✓ ${esc(m.por)} · ${esc(m.hora)}</span>`:''}${m?.obs?`<div class="obs">“${esc(m.obs)}”</div>`:''}
+    const sk=m?.skip;return `<div class="item ${sk?'skip':m?'ok':''}"><button class="chk" data-tick="${esc(it.id)}" aria-label="Marcar ${esc(it.txt)}">${sk?'–':check}</button>
+    <div class="txt" data-tick="${esc(it.id)}"><b>${esc(it.txt)}</b>${it.own?' <span class="mine">só seu</span>':''}${m?`<br><span class="stamp">${sk?'<span>Não precisou</span>':'✓'}<span> · ${esc(m.por)} · ${esc(m.hora)}</span></span>`:''}${m?.obs?`<div class="obs">“${esc(m.obs)}”</div>`:''}
     ${st.obsOpen===k?`<div class="obsin"><input id="obsin" value="${esc(m?.obs||'')}" placeholder="Ex.: faltou detergente"><button class="btn" data-obsok="${esc(it.id)}">OK</button></div>`:''}</div>
-    ${st.delMode?((it.own||CAN)?`<button class="nb del" data-delitem="${esc(it.id)}" aria-label="Excluir ${esc(it.txt)}">Excluir</button>`:''):`<div class="nbs">${it.como?`<button class="nb how-b ${st.howOpen===k?'on':''}" data-how="${esc(it.id)}" aria-expanded="${st.howOpen===k}">Como fazer</button>`:''}<button class="nb" data-obs="${esc(it.id)}">Nota</button></div>`}</div>
+    ${st.delMode?((it.own||CAN)?`<button class="nb del" data-delitem="${esc(it.id)}" aria-label="Excluir ${esc(it.txt)}">Excluir</button>`:''):`<div class="nbs"><button class="nb skip-b ${sk?'on':''}" data-skip="${esc(it.id)}">${sk?'Desfazer':'Não precisa'}</button>${it.como?`<button class="nb how-b ${st.howOpen===k?'on':''}" data-how="${esc(it.id)}" aria-expanded="${st.howOpen===k}">Como fazer</button>`:''}<button class="nb" data-obs="${esc(it.id)}">Nota</button></div>`}</div>
     ${st.howOpen===k&&it.como?`<div class="how"><span class="kick">Como fazer</span><p>${esc(it.como)}</p>${bImg(it)?`<a class="zoom" href="${esc(bImg(it))}" target="_blank" rel="noopener"><img class="bimg" src="${esc(bImg(it))}" alt="" loading="lazy"><span>Toque para ampliar</span></a>`:''}<button class="btn ghost sm" data-how="${esc(it.id)}">Fechar</button></div>`:''}`}).join('')}
   ${!itensDe(l).length?'<div class="empty">Lista vazia — adicione o primeiro item abaixo.</div>':''}
   ${CAN?`<form class="qadd" id="qadd"><input id="qtxt" placeholder="Novo item para a equipe" aria-label="Novo item"><button class="btn">+ Adicionar</button></form>`:''}</div>`;
@@ -610,6 +623,7 @@ $('#view').addEventListener('click',async e=>{
   else if(D.alk){st.al.kind=D.alk;render()}
   else if('alclear' in D){st.al.sel=[];render()}
   else if(D.how){const k=st.open+'_'+D.how;st.howOpen=st.howOpen===k?null:k;render()}
+  else if(D.skip){const l=curLista();const it=l&&itensDe(l).find(x=>x.id===D.skip);if(it)skip(l,it)}
   else if(D.obs){const k=st.open+'_'+D.obs;st.obsOpen=st.obsOpen===k?null:k;render();$('#obsin')?.focus()}
   else if(D.obsok){const l=curLista();const it=l&&itensDe(l).find(x=>x.id===D.obsok);if(it)saveObs(l,it,$('#obsin').value.trim())}
   else if(D.edit){const l=st.listas.find(x=>x.id===D.edit);st.draft=JSON.parse(JSON.stringify({id:l.id,nome:l.nome,turno:l.turno||'Abertura',ordem:l.ordem??0,itens:l.itens||[]}));render()}
