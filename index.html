@@ -180,7 +180,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .brand h1{font-size:30px;font-weight:800;margin:0}
 .brand .sub{font-size:15px;opacity:.85}
 .mine{font-size:12px;font-weight:600;color:var(--coral);border:1px solid var(--coral);border-radius:10px;padding:0 6px;white-space:nowrap}
-body.noedit [data-pcnew],body.noedit [data-pcedit],body.noedit [data-pcdel],body.noedit [data-pedit],body.noedit [data-prnew],body.noedit [data-predit],body.noedit [data-prdel],body.noedit [data-mnew],body.noedit [data-medit],body.noedit [data-sub=editar]{display:none!important}
+body.noedit [data-arch],body.noedit [data-unarch],body.noedit [data-pcnew],body.noedit [data-pcedit],body.noedit [data-pcdel],body.noedit [data-pedit],body.noedit [data-prnew],body.noedit [data-predit],body.noedit [data-prdel],body.noedit [data-mnew],body.noedit [data-medit],body.noedit [data-sub=editar]{display:none!important}
 .bimg{display:block;width:100%;border-radius:10px;margin-top:10px;background:var(--leaf2)}
 .zoom{display:block;text-decoration:none;color:var(--mute);font-size:13px;text-align:center}
 .nbs{display:flex;flex-direction:column;gap:6px;flex:none}
@@ -309,10 +309,10 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const hhmm=()=>{const h=new Date();return String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0')};
 const check='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const TURNOS=['Abertura','Durante o turno','Fechamento','Semanal','Outro'];
-const TABS=[['checklist','Checklist'],['regras','Regras'],['posturas','Ciclo de serviço'],['estudo','Estudo'],['drinks','Drinks'],['alergias','Alergias'],['historia','História'],['pancs','PANCs'],['guia','Guia'],['detalhes','Detalhes']];
+const TABS=[['checklist','Checklist'],['regras','Regras'],['posturas','Ciclo de serviço'],['estudo','Estudo'],['drinks','Drinks'],['alergias','Alergias'],['historia','História'],['pancs','PANCs'],['guia','Guia'],['detalhes','Detalhes'],['antigos','Antigos']];
 const PAGES={regras:'Regras',posturas:'Ciclo de serviço',historia:'História',pancs:'PANCs',guia:'Guia',detalhes:'Detalhes'};
 let HOJE=ymd(new Date());
-const st={tab:'checklist',sub:'hoje',open:null,draft:null,obsOpen:null,listas:[],marcas:[],meus:[],hist:[],pag:{},pdraft:null,pratos:[],dk:{open:null,draft:null,q:''},al:{sel:[],kind:'pratos'},est:{seg:'cardapio',open:null,draft:null,q:'',mdraft:null,deck:'tudo'},molhos:[],pancs:[],pc:{open:null,q:'',g:'Todas',draft:null},book:{closed:true,anim:false,ch:-1,turn:false},ei:0,show:false,quiz:null,score:[0,0]};
+const st={tab:'checklist',sub:'hoje',open:null,draft:null,obsOpen:null,listas:[],marcas:[],meus:[],hist:[],pag:{},pdraft:null,pratos:[],dk:{open:null,draft:null,q:''},al:{sel:[],kind:'pratos'},est:{seg:'cardapio',open:null,draft:null,q:'',mdraft:null,deck:'tudo'},molhos:[],pancs:[],antigos:[],ant:{open:null},pc:{open:null,q:'',g:'Todas',draft:null},book:{closed:true,anim:false,ch:-1,turn:false},ei:0,show:false,quiz:null,score:[0,0]};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- armazenamento: nuvem (db) ou local ---------- */
@@ -338,7 +338,7 @@ function subscribe(){
   store.watch('me',['tipo','==','item'],r=>{ok();st.meus=r;render()},fail);
   store.watch('molhos',null,r=>{ok();st.molhos=r.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));render()},fail);
   store.watch('pancs',null,r=>{ok();st.pancs=r.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));render()},fail);
-  store.watch('pratos',null,r=>{ok();st.pratos=r.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));render()},fail);
+  store.watch('pratos',null,r=>{ok();st.antigos=r.filter(x=>x.antigo).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));r=r.filter(x=>!x.antigo);st.pratos=r.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));render()},fail);
   store.watch('paginas',null,r=>{ok();st.pag={};r.forEach(p=>st.pag[p.id]=p);render()},fail);
 }
 
@@ -499,7 +499,7 @@ function vMenu(top){
   if(E.draft)return vPratoEd();
   if(E.open){const p=st.pratos.find(x=>x.id===E.open);if(p)return `<button class="back" data-prback>← ${dk?'Drinks':'Cardápio'}</button>
     <div class="ficha">${fotoHTML(p,'hero')}<span class="kick">${esc(p.categoria||'Prato')}</span><h3>${esc(p.nome)}</h3>${fichaHTML(p)||'<p class="meta">Ficha ainda sem detalhes.</p>'}
-    <div class="wrap" style="margin-top:16px"><button class="btn ghost sm" data-predit="${esc(p.id)}">Editar ${W}</button><button class="btn warn sm" data-prdel="${esc(p.id)}">Excluir ${W}</button></div></div>`;E.open=null}
+    <div class="wrap" style="margin-top:16px"><button class="btn ghost sm" data-predit="${esc(p.id)}">Editar ${W}</button><button class="btn ghost sm" data-arch="${esc(p.id)}">Mover para Antigos</button><button class="btn warn sm" data-prdel="${esc(p.id)}">Excluir ${W}</button></div></div>`;E.open=null}
   if(!L.length)return top+`<div class="empty"><h2>Nenhum ${W} ainda</h2><button class="btn" data-prnew>+ Novo ${W}</button></div>`;
   const q=E.q.toLowerCase();const list=L.filter(p=>!q||[p.nome,p.ingredientes,p.pancs,p.categoria].join(' ').toLowerCase().includes(q));
   const CO=['Menus degustação','Entradas','Principais','Sobremesas','Drinks','Drinks não alcoólicos','Soft drinks','Cervejas','Doses','Vinhos em taça','Espumantes','Vinhos brancos','Vinhos rosés','Vinhos tintos'];const cats=[...new Set(list.map(p=>p.categoria||'Outros'))].sort((a,b)=>((CO.indexOf(a)+1)||99)-((CO.indexOf(b)+1)||99));
@@ -595,19 +595,32 @@ function vPancEd(){const d=st.pc.draft;const isNew=!st.pancs.some(x=>x.id===d.id
   <label class="row" style="justify-content:flex-start;gap:10px"><input type="checkbox" data-pcf="cozida" ${d.cozida?'checked':''} style="width:24px;height:24px"> Só se come cozida</label>
   <div class="wrap"><button class="btn" data-pcsave>Salvar</button>${isNew?'':'<button class="btn warn" data-pcdel="'+esc(d.id)+'">Excluir</button>'}</div></div>`}
 
+
+/* ---------- Antigos ---------- */
+function vAntigos(){
+  const A=st.antigos,O=st.ant;
+  if(O.open){const p=A.find(x=>x.id===O.open);if(p)return `<button class="back" data-antback>← Antigos</button>
+    <div class="ficha">${fotoHTML(p,'hero')}<span class="kick">${esc(p.categoria||'')}${p.saiu?' · saiu em '+esc(p.saiu):''}</span><h3>${esc(p.nome)}</h3>${fichaHTML(p)||''}
+    <div class="wrap" style="margin-top:16px"><button class="btn ghost sm" data-unarch="${esc(p.id)}">Voltar para o cardápio</button></div></div>`;O.open=null}
+  const head=`<div class="ph"><div><h2>Antigos</h2><p class="intro">Pratos e drinks que saíram do cardápio. Ficam aqui só para consulta: não aparecem no Estudo, nos Drinks, nas Alergias nem na prova.</p></div></div>`;
+  if(!A.length)return head+'<div class="empty"><p>Nada por aqui ainda.</p></div>';
+  const grp=[['Pratos',A.filter(p=>p.kind!=='drink')],['Drinks',A.filter(p=>p.kind==='drink')]];
+  return head+grp.filter(g=>g[1].length).map(([t,L])=>`<h3 class="cat">${t}</h3><div class="cards">${L.map(p=>`<button class="card" data-anto="${esc(p.id)}"><div class="row"><h3>${esc(p.nome)}</h3>${p.preco?`<span class="pct">${esc(p.preco)}</span>`:''}</div>${p.descricao?`<p>${esc(p.descricao)}</p>`:''}<div class="meta">${esc(p.categoria||'')}${p.saiu?' · saiu em '+esc(p.saiu):''}</div></button>`).join('')}</div>`).join('');
+}
+
 /* ---------- render ---------- */
 function render(){
   $('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" class="${st.tab===k?'on':''}">${t}</button>`).join('');
   const v=$('#view');const keep=document.activeElement?.id==='obsin'?$('#obsin').value:null;const qf=document.activeElement?.id==='prq'||document.activeElement?.id==='pcq';const qid=document.activeElement?.id;
   if((st.pdraft||st.est.draft||st.dk.draft||st.est.mdraft||st.pc.draft)&&document.activeElement?.closest?.('.ed'))return; /* não apaga o que está sendo digitado */
-  v.innerHTML=st.tab==='checklist'?vChecklist():st.tab==='estudo'?vEstudo():st.tab==='drinks'?vDrinks():st.tab==='alergias'?vAlergias():st.tab==='pancs'?vPancs():vPage(st.tab);
+  v.innerHTML=st.tab==='checklist'?vChecklist():st.tab==='estudo'?vEstudo():st.tab==='drinks'?vDrinks():st.tab==='alergias'?vAlergias():st.tab==='pancs'?vPancs():st.tab==='antigos'?vAntigos():vPage(st.tab);
   if(keep!==null&&$('#obsin')){$('#obsin').value=keep;$('#obsin').focus()}
   if(qf&&$('#'+qid)){const i=$('#'+qid);i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 }
 
 /* ---------- eventos ---------- */
 const curLista=()=>st.listas.find(x=>x.id===st.open);
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.open=null;st.delMode=false;if(st.tab==='historia')st.book={closed:true,anim:false,ch:-1,turn:false};st.pdraft=null;st.pc.open=null;st.pc.draft=null;st.show=false;render();b.scrollIntoView({inline:'nearest',block:'nearest'});scrollTo(0,0)});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.open=null;st.delMode=false;if(st.tab==='historia')st.book={closed:true,anim:false,ch:-1,turn:false};st.pdraft=null;st.pc.open=null;st.pc.draft=null;st.ant.open=null;st.show=false;render();b.scrollIntoView({inline:'nearest',block:'nearest'});scrollTo(0,0)});
 $('#view').addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-tick]');if(!t)return;const D=t.dataset;
   if(D.sub){st.sub=D.sub;st.open=null;st.draft=null;render()}
@@ -677,6 +690,10 @@ $('#view').addEventListener('click',async e=>{
   else if('pcsave' in D){const {id,...v}=st.pc.draft;if(!(v.nome||'').trim()){toast('Escreva o nome da PANC');return}
     try{await store.set('pancs',id,v);st.pc.draft=null;st.pc.open=id;toast('Salvo');draw()}catch(err){toast('Não salvou: '+(err?.message||'tente de novo'))}}
   else if(D.pcdel){const p=st.pancs.find(x=>x.id===D.pcdel)||st.pc.draft;if(p&&await ask('Excluir “'+(p.nome||'')+'”?')){try{await store.del('pancs',D.pcdel);st.pc.draft=null;st.pc.open=null;draw()}catch(err){toast('Não excluiu')}}}
+  else if(D.anto){st.ant.open=D.anto;render();scrollTo(0,0)}
+  else if('antback' in D){st.ant.open=null;render()}
+  else if(D.arch){const p=st.pratos.find(x=>x.id===D.arch);if(p&&await ask('Mover “'+p.nome+'” para Antigos?')){const {id,...v}=p;try{await store.set('pratos',id,{...v,antigo:true,saiu:new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'})});S().open=null;toast('Movido para Antigos');draw()}catch(err){toast('Não salvou')}}}
+  else if(D.unarch){const p=st.antigos.find(x=>x.id===D.unarch);if(p){const {id,antigo,saiu,...v}=p;try{await store.set('pratos',id,v);st.ant.open=null;toast('Voltou para o cardápio');draw()}catch(err){toast('Não salvou')}}}
   else if('again' in D){st.ei++;st.show=false;render()}
   else if(D.sei){const s=ls.get(seiKey(),[]);if(!s.includes(D.sei))s.push(D.sei);ls.set(seiKey(),s);st.show=false;render()}
   else if('reset' in D){ls.set(seiKey(),[]);st.ei=0;render()}
