@@ -44,7 +44,12 @@ header h1{font-size:26px;font-weight:700;margin-top:6px}
 .who label{font-size:14px;opacity:.9;white-space:nowrap}
 .who input{flex:1;background:#fff;color:#14231a;border:0;border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px}
 .mode{font-size:13px;margin-top:8px;opacity:.85}
-.tabs{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);display:flex;overflow-x:auto;scrollbar-width:none;padding:0 max(4vw,8px)}
+.tabw{position:sticky;top:0;z-index:5}
+.tarr{position:absolute;top:0;bottom:1px;width:44px;border:0;z-index:2;font-size:30px;font-weight:700;line-height:1;color:var(--leaf);display:flex;align-items:center;transition:opacity .2s}
+.tarr.l{left:0;justify-content:flex-start;padding-left:6px;background:linear-gradient(90deg,var(--paper) 55%,transparent)}
+.tarr.r{right:0;justify-content:flex-end;padding-right:6px;background:linear-gradient(270deg,var(--paper) 55%,transparent)}
+.tarr.off{opacity:0;pointer-events:none}
+.tabs{position:relative;background:var(--paper);border-bottom:1px solid var(--line);display:flex;overflow-x:auto;scrollbar-width:none;padding:0 max(4vw,8px)}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;background:none;border:0;padding:12px 14px 8px;font-family:"Baloo 2",system-ui,sans-serif;font-weight:700;font-size:19px;color:var(--mute);min-height:52px;border-bottom:3px solid transparent}
 .tabs button.on{color:var(--leaf);border-bottom-color:var(--coral)}
@@ -261,7 +266,7 @@ setTimeout(function(){r.classList.add('out');setTimeout(function(){r.remove()},6
   <div class="mode" id="mode">Conectando…</div>
   <svg class="waves" viewBox="0 0 400 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18c40-14 60-14 100 0s60 14 100 0 60-14 100 0 60 14 100 0v18H0z" fill="currentColor" style="color:var(--bg)"/><path d="M0 24c40-10 60-10 100 0s60 10 100 0 60-10 100 0 60 10 100 0" fill="none" stroke="#3fc2c2" stroke-width="2" opacity=".6"/></svg>
 </header>
-<nav class="tabs" id="tabs"></nav>
+<div class="tabw" id="tabw"><button class="tarr l" id="tarl" aria-label="Ver abas à esquerda">‹</button><nav class="tabs" id="tabs"></nav><button class="tarr r" id="tarr" aria-label="Ver mais abas">›</button></div>
 <main id="view"></main>
 <footer>Pupu's Panc Party · frescor, mar e PANCs<br>por JOÃO 12<br><button class="ownerlink" id="ownerbtn">Gerenciar</button></footer>
 <div class="modal" id="login"><div><h3 style="font-size:26px;margin-bottom:6px">Gerenciar</h3><p class="meta" style="margin:0 0 12px">Entre para editar. O que você mudar vai para os celulares da equipe.</p>
@@ -698,7 +703,7 @@ function evAtual(){return st.eventos.find(x=>x.id===st.gs.ev)}
 
 /* ---------- render ---------- */
 function render(){
-  $('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" class="${st.tab===k?'on':''}">${t}</button>`).join('');
+  $('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" class="${st.tab===k?'on':''}">${t}</button>`).join('');setTimeout(()=>window.tabArr&&tabArr(),0);
   const v=$('#view');const keep=document.activeElement?.id==='obsin'?$('#obsin').value:null;const qf=['prq','pcq','gq'].includes(document.activeElement?.id);const qid=document.activeElement?.id;
   if((st.pdraft||st.est.draft||st.dk.draft||st.est.mdraft||st.pc.draft||st.gs.draft)&&document.activeElement?.closest?.('.ed'))return; /* não apaga o que está sendo digitado */
   v.innerHTML=st.tab==='checklist'?vChecklist():st.tab==='estudo'?vEstudo():st.tab==='drinks'?vDrinks():st.tab==='alergias'?vAlergias():st.tab==='pancs'?vPancs():st.tab==='antigos'?vAntigos():st.tab==='gestao'?vGestao():vPage(st.tab);
@@ -708,6 +713,10 @@ function render(){
 
 /* ---------- eventos ---------- */
 const curLista=()=>st.listas.find(x=>x.id===st.open);
+window.tabArr=()=>{const n=$('#tabs');if(!n)return;const m=n.scrollWidth-n.clientWidth;$('#tarl').classList.toggle('off',n.scrollLeft<8);$('#tarr').classList.toggle('off',n.scrollLeft>m-8)};
+$('#tabs').addEventListener('scroll',tabArr,{passive:true});addEventListener('resize',tabArr);
+$('#tarl').onclick=()=>$('#tabs').scrollBy({left:-$('#tabs').clientWidth*.7,behavior:'smooth'});
+$('#tarr').onclick=()=>$('#tabs').scrollBy({left:$('#tabs').clientWidth*.7,behavior:'smooth'});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.open=null;st.delMode=false;if(st.tab==='historia')st.book={closed:true,anim:false,ch:-1,turn:false};st.pdraft=null;st.pc.open=null;st.pc.draft=null;st.ant.open=null;st.gs.mesa=null;st.gs.move=false;st.show=false;render();b.scrollIntoView({inline:'nearest',block:'nearest'});scrollTo(0,0)});
 $('#view').addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-tick],[data-gm]');if(!t)return;const D=t.dataset;
