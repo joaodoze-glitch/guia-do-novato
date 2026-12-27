@@ -1,4 +1,4 @@
-const VERSION='2026.12.27-3';
+const VERSION='2026.12.27-4';
 const CACHE='guia-novato-'+VERSION;
 const CORE=['./','index.html','data.js','logo.jpg','capa.jpg','j12.jpg','config.js','i18n.js','manifest.webmanifest','icons/icon-192.png','icons/apple-touch-180.png','icons/icon-512.png','icons/maskable-512.png','fotos/montagem-passos.jpg','fotos/mesa-perfeita.jpg'];
 // cache:'reload' evita pegar arquivo velho do cache do navegador

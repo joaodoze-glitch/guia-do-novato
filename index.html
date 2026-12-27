@@ -200,7 +200,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .brand h1{font-size:30px;font-weight:800;margin:0}
 .brand .sub{font-size:15px;opacity:.85}
 .mine{font-size:12px;font-weight:600;color:var(--coral);border:1px solid var(--coral);border-radius:10px;padding:0 6px;white-space:nowrap}
-body.noedit [data-gnew],body.noedit [data-gedit],body.noedit [data-gdel],body.noedit [data-gmnew],body.noedit [data-gmove],body.noedit [data-gcopy],body.noedit .ownonly,body.noedit [data-arch],body.noedit [data-unarch],body.noedit [data-pcnew],body.noedit [data-pcedit],body.noedit [data-pcdel],body.noedit [data-pedit],body.noedit [data-prnew],body.noedit [data-predit],body.noedit [data-prdel],body.noedit [data-mnew],body.noedit [data-medit],body.noedit [data-sub=editar]{display:none!important}
+body.nogest [data-gnew],body.nogest [data-gedit],body.nogest [data-gdel],body.nogest [data-gmnew],body.nogest [data-gmove],body.nogest [data-gcopy],body.nogest .ownonly,body:not(.nogest) [data-glock],body.noedit [data-arch],body.noedit [data-unarch],body.noedit [data-pcnew],body.noedit [data-pcedit],body.noedit [data-pcdel],body.noedit [data-pedit],body.noedit [data-prnew],body.noedit [data-predit],body.noedit [data-prdel],body.noedit [data-mnew],body.noedit [data-medit],body.noedit [data-sub=editar]{display:none!important}
 .bimg{display:block;width:100%;border-radius:10px;margin-top:10px;background:var(--leaf2)}
 .zoom{display:block;text-decoration:none;color:var(--mute);font-size:13px;text-align:center}
 .nbs{display:flex;flex-direction:column;gap:6px;flex:none}
@@ -272,6 +272,9 @@ setTimeout(function(){r.classList.add('out');setTimeout(function(){r.remove()},6
 <div class="modal" id="login"><div><h3 style="font-size:26px;margin-bottom:6px">Gerenciar</h3><p class="meta" style="margin:0 0 12px">Entre para editar. O que você mudar vai para os celulares da equipe.</p>
 <form id="loginf" class="ed" style="border:0;padding:0"><label>E-mail<input id="lmail" type="email" autocomplete="username" required></label><label>Senha<input id="lpass" type="password" autocomplete="current-password" required></label>
 <div class="wrap"><button class="btn">Entrar</button><button type="button" class="btn ghost" id="lcancel">Cancelar</button></div><p class="meta" id="lerr" style="color:var(--coral)"></p></form></div></div>
+<div class="modal" id="gpin"><div><h3 style="font-size:26px;margin-bottom:6px">Editar Gestão</h3><p class="meta" style="margin:0 0 12px">Digite a senha da Gestão para criar e mudar eventos.</p>
+<form id="gpinf" class="ed" style="border:0;padding:0"><label>Senha<input id="gpinv" type="password" inputmode="numeric" autocomplete="off" required></label>
+<div class="wrap"><button class="btn">Entrar</button><button type="button" class="btn ghost" id="gpinc">Cancelar</button></div><p class="meta" id="gpine" style="color:var(--coral)"></p></form></div></div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div><p id="mtxt"></p><div class="wrap"><button class="btn warn" id="myes">Apagar</button><button class="btn ghost" id="mno">Cancelar</button></div></div></div>
 <script src="config.js"></script>
@@ -337,7 +340,7 @@ const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 
 /* ---------- armazenamento: nuvem (db) ou local ---------- */
 const rows=s=>{const a=Array.isArray(s)?s:(s?.docs||[]);return a.map(d=>{const v=typeof d.data==='function'?d.data():(d.data||d);return {...v,id:d.id??v.id}})};
-let store=null;let ASSETS=null;let ME=null;let CAN=true;
+let store=null;let ASSETS=null;let ME=null;let CAN=true;let CANG=false;
 const local={_l:{},_emit(c){(this._l[c]||[]).forEach(f=>f())},all(c){return ls.get('ck_'+c,[])},
   watch(c,filter,cb){const f=()=>cb(this.all(c).filter(filter));(this._l[c]=this._l[c]||[]).push(f);f()},
   async set(c,id,v){const a=this.all(c).filter(x=>x.id!==id);a.push({...v,id});ls.set('ck_'+c,a);this._emit(c)},
@@ -639,7 +642,7 @@ const evTot=e=>{const M=e.mesas||[];const lug=M.reduce((a,m)=>a+(+m.lugares||0),
 const EVF=[['cliente','Cliente / responsável'],['contato','Contato'],['cardapio','Cardápio do evento'],['obs','Observações']];
 function vGestao(){
   const G=st.gs;
-  if(!G.top)return `<div class="ph"><div><h2>Gestão</h2><p class="intro">Ferramentas de organização da casa.</p></div></div>
+  if(!G.top)return `<div class="ph"><div><h2>Gestão</h2><p class="intro">Ferramentas de organização da casa.</p></div><button class="btn ghost" data-glock>🔒 Editar</button></div>${gLockBar()}
     <div class="cards"><button class="card" data-gtop="eventos"><h3>Eventos</h3><p>Mapa de mesas, quem senta onde, número de pessoas e preço por pessoa.</p><div class="meta">${st.eventos.length} evento${st.eventos.length===1?'':'s'}</div></button></div>`;
   if(G.draft)return vEvEd();
   const e=G.ev&&st.eventos.find(x=>x.id===G.ev);
@@ -648,7 +651,7 @@ function vGestao(){
   const hoje=new Date().toISOString().slice(0,10);
   const fut=st.eventos.filter(x=>(x.data||'9')>=hoje).reverse(),pas=st.eventos.filter(x=>(x.data||'9')<hoje);
   const card=x=>{const t=evTot(x);return `<button class="card" data-gev="${esc(x.id)}"><div class="row"><h3>${esc(x.nome||'Evento')}</h3>${t.pp!=null?`<span class="pct">${esc(money(t.pp))}</span>`:''}</div><p>${esc(dataBR(x.data))}${x.hora?' · '+esc(x.hora):''}</p><div class="meta">${t.pes||0} pessoas · ${(x.mesas||[]).length} mesas · ${t.lug} lugares</div></button>`};
-  return `<button class="back" data-gtop="">← Gestão</button><div class="ph"><div><h2>Eventos</h2><p class="intro">Toque num evento para ver o mapa de mesas.</p></div><button class="btn" data-gnew>+ Evento</button></div>`+
+  return `<button class="back" data-gtop="">← Gestão</button><div class="ph"><div><h2>Eventos</h2><p class="intro">Toque num evento para ver o mapa de mesas.</p></div><button class="btn" data-gnew>+ Evento</button><button class="btn ghost" data-glock>🔒 Editar</button></div>`+gLockBar()+
    (st.eventos.length?'':'<div class="empty"><p>Nenhum evento ainda.</p></div>')+
    (fut.length?`<h3 class="cat">Próximos</h3><div class="cards">${fut.map(card).join('')}</div>`:'')+
    (pas.length?`<h3 class="cat">Já aconteceram</h3><div class="cards">${pas.map(card).join('')}</div>`:'');
@@ -668,7 +671,7 @@ function vEvento(e){
     return `<div class="mesa ${m.forma==='q'?'q':'r'} ${l&&c>l?'over':l&&c===l?'cheia':''} ${G.mesa===m.id?'sel':''} ${hit.has(m.id)?'hit':''}" data-gm="${esc(m.id)}" style="left:${+m.x||50}%;top:${+m.y||50}%;width:${w}%;${m.forma==='q'?`height:${w*1.33*0.8}%`:`aspect-ratio:1`}">${esc(m.nome||'?')}<small>${c}/${l}</small></div>`}).join('')}</div>`;
   let painel='';const m=G.mesa&&M.find(x=>x.id===G.mesa);
   if(m&&G.md){const d=G.md,c=(d.conv||'').split('\n').filter(x=>x.trim()).length;
-    painel=CAN?`<div class="ed" style="margin-top:10px"><h3 style="margin:0">Mesa ${esc(m.nome)}</h3>
+    painel=CANG?`<div class="ed" style="margin-top:10px"><h3 style="margin:0">Mesa ${esc(m.nome)}</h3>
       <div class="row" style="gap:10px"><label style="flex:1">Nome / número<input data-gmf="nome" value="${esc(d.nome||'')}"></label><label style="flex:1">Lugares<input inputmode="numeric" data-gmf="lugares" value="${esc(d.lugares||'')}"></label></div>
       <label>Formato<select data-gmf="forma"><option value="r" ${d.forma!=='q'?'selected':''}>Redonda</option><option value="q" ${d.forma==='q'?'selected':''}>Quadrada / retangular</option></select></label>
       <label>Quem senta aqui (um nome por linha) · ${c} de ${esc(d.lugares||0)}<textarea data-gmf="conv" rows="6" placeholder="Ana Souza&#10;Pedro Lima">${esc(d.conv||'')}</textarea></label>
@@ -677,7 +680,7 @@ function vEvento(e){
     :`<div class="ficha" style="margin-top:10px"><h3>Mesa ${esc(m.nome)}</h3><p class="meta">${convDe(m).length} de ${+m.lugares||0} lugares</p>${convDe(m).length?`<p>${convDe(m).map(esc).join('<br>')}</p>`:'<p class="meta">Ninguém marcado ainda.</p>'}<div class="wrap"><button class="btn ghost sm" data-gmclose>Fechar</button></div></div>`}
   const lista=M.length?`<h3 class="cat">Quem senta onde</h3><div class="mlist">${[...M].sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt',{numeric:true})).map(x=>`<button class="card ${hit.has(x.id)?'sel':''}" data-gm="${esc(x.id)}"><div class="row"><h3>Mesa ${esc(x.nome||'?')}</h3><span class="meta">${convDe(x).length}/${+x.lugares||0}</span></div>${convDe(x).length?`<p>${convDe(x).map(esc).join(', ')}</p>`:''}</button>`).join('')}</div>`:'';
   const outros=st.eventos.filter(x=>x.id!==e.id&&(x.mesas||[]).length);
-  return `<button class="back" data-gback>← Eventos</button>
+  return `<button class="back" data-gback>← Eventos</button>${gLockBar()}
   <div class="ficha"><span class="kick">${esc(dataBR(e.data))}${e.hora?' · '+esc(e.hora):''}</span><h3>${esc(e.nome||'Evento')}</h3>
   <div class="gsum"><div><b>${esc(money(t.pp))}</b><span>por pessoa</span></div><div><b>${t.pes||0}</b><span>pessoas · ${t.cv} com mesa</span></div><div><b>${t.lug}</b><span>lugares em ${M.length} mesas</span></div></div>
   ${t.tot!=null?`<p class="meta">Total estimado: <b>${esc(money(t.tot))}</b> (${t.pes} × ${esc(money(t.pp))})</p>`:''}
@@ -693,10 +696,11 @@ function vEvento(e){
   ${q?`<p class="meta">${hit.size?'Encontrado em: Mesa '+M.filter(x=>hit.has(x.id)).map(x=>esc(x.nome)).join(', Mesa '):'Ninguém com esse nome.'}</p>`:''}
   ${lista}`;
 }
+function gLockBar(){return CANG?`<div class="wrap" style="margin:6px 0 10px"><span class="meta">🔓 Editando a Gestão${CAN?'':' com senha'}</span>${CAN?'':'<button class="btn ghost sm" data-gunlock>Sair</button>'}</div>`:''}
 async function salvaEv(e){const {id,...v}=e;await store.set('eventos',id,v)}
 function evAtual(){return st.eventos.find(x=>x.id===st.gs.ev)}
 (function(){let drag=null;
-  document.addEventListener('pointerdown',ev=>{const el=ev.target.closest('.mapa.mv .mesa');if(!el||!CAN)return;const box=$('#mapa').getBoundingClientRect();drag={el,box,id:el.dataset.gm,moved:false};el.setPointerCapture(ev.pointerId);ev.preventDefault()});
+  document.addEventListener('pointerdown',ev=>{const el=ev.target.closest('.mapa.mv .mesa');if(!el||!CANG)return;const box=$('#mapa').getBoundingClientRect();drag={el,box,id:el.dataset.gm,moved:false};el.setPointerCapture(ev.pointerId);ev.preventDefault()});
   document.addEventListener('pointermove',ev=>{if(!drag)return;const {box,el}=drag;const x=Math.max(4,Math.min(96,(ev.clientX-box.left)/box.width*100)),y=Math.max(5,Math.min(95,(ev.clientY-box.top)/box.height*100));el.style.left=x+'%';el.style.top=y+'%';drag.x=x;drag.y=y;drag.moved=true});
   const end=async()=>{if(!drag)return;const d=drag;drag=null;if(!d.moved)return;const e=evAtual();if(!e)return;const m=(e.mesas||[]).find(x=>x.id===d.id);if(!m)return;m.x=Math.round(d.x*10)/10;m.y=Math.round(d.y*10)/10;try{await salvaEv(e)}catch(err){toast('Não salvou')}};
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)})();
@@ -799,6 +803,8 @@ $('#view').addEventListener('click',async e=>{
   else if('gcancel' in D){st.gs.draft=null;draw()}
   else if('gsave' in D){const d=st.gs.draft;if(!(d.nome||'').trim()){toast('Escreva o nome do evento');return}try{await salvaEv(d);st.gs.draft=null;st.gs.ev=d.id;toast('Salvo');draw()}catch(err){toast('Não salvou: '+(err?.message||''))}}
   else if('gdel' in D){const e=evAtual();if(e&&await ask('Excluir o evento “'+(e.nome||'')+'”?')){try{await store.del('eventos',e.id);st.gs.ev=null;draw()}catch(err){toast('Não excluiu')}}}
+  else if('glock' in D){$('#gpine').textContent='';$('#gpinv').value='';$('#gpin').classList.add('on');$('#gpinv').focus()}
+  else if('gunlock' in D){GEST.sair()}
   else if('gmove' in D){st.gs.move=!st.gs.move;st.gs.mesa=null;render()}
   else if('gmnew' in D){const e=evAtual();if(!e)return;const M=e.mesas=e.mesas||[];const n=M.length;const nums=M.map(x=>parseInt(x.nome)).filter(x=>!isNaN(x));
     const m={id:'m'+uid(),nome:String((nums.length?Math.max(...nums):0)+1),lugares:4,forma:'r',x:12+(n%5)*19,y:15+Math.floor(n/5)%5*18,conv:[]};M.push(m);
@@ -856,10 +862,10 @@ $('#hoje').textContent=fmtHoje();
 drawLangs();document.documentElement.lang=LOC();if(LANG!=='pt')setTimeout(()=>trNode(document.body),0);
 setInterval(()=>{const n=ymd(new Date());if(n!==HOJE){HOJE=n;st.marcas=st.hist.filter(m=>m.data===HOJE);$('#hoje').textContent=fmtHoje();render()}},60000);
 render();
-CAN=false;document.body.classList.add('noedit');
+CAN=false;document.body.classList.add('noedit');CANG=!!(window.BACKEND?0:ls.get('ck_rtg',null));document.body.classList.toggle('nogest',!CANG);
 {const CFG=window.FIREBASE||{};const BK=window.BACKEND||null;const HAS=!!BK||!!(CFG.projectId&&CFG.apiKey&&!/COLE/i.test(CFG.apiKey));
  const DOC=()=>'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(CFG.projectId)+'/databases/(default)/documents/guia/conteudo';
- const CONT=['listas','paginas','pratos','molhos','pancs','eventos'];
+ const CONT=['listas','paginas','pratos','molhos','pancs'];
  const fillD=nd=>{CONT.forEach(c=>{if(!Array.isArray(nd[c]))nd[c]=JSON.parse(JSON.stringify((window.DATA||{})[c]||[]))});return nd};
  let D=JSON.parse(JSON.stringify(window.DATA||{listas:[],paginas:[],pratos:[],molhos:[]}));D.atualizado=D.atualizado||'';
  try{const c=JSON.parse(localStorage.getItem('ck_conteudo')||'null');if(c&&c.listas&&(c.atualizado||'')>(D.atualizado||''))D=fillD(c)}catch(e){}
@@ -874,7 +880,7 @@ CAN=false;document.body.classList.add('noedit');
    const j=await r.json();if(!r.ok)throw new Error('Sessão expirada, entre de novo');tok=j.id_token;tokExp=Date.now()+(+j.expires_in||3600)*1000;ls.set('ck_rt',j.refresh_token);return tok}
  async function login(mail,pass){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(CFG.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:mail,password:pass,returnSecureToken:true})});
    const j=await r.json();if(!r.ok)throw new Error(/PASSWORD|EMAIL|CREDENTIAL/.test(j?.error?.message||'')?'E-mail ou senha errados':'Não deu para entrar');tok=j.idToken;tokExp=Date.now()+(+j.expiresIn||3600)*1000;ls.set('ck_rt',j.refreshToken)}
- const setOwner=on=>{CAN=on;document.body.classList.toggle('noedit',!on);$('#ownerbtn').textContent=on?'Sair de Gerenciar':'Gerenciar';modeTxt();render()};
+ const setOwner=on=>{CAN=on;CANG=on||!!ls.get('ck_rtg',null);document.body.classList.toggle('noedit',!on);document.body.classList.toggle('nogest',!CANG);$('#ownerbtn').textContent=on?'Sair de Gerenciar':'Gerenciar';modeTxt();render()};
  /* salvar na nuvem */
  let tSave=null,pend=false;
  function salvar(){D.atualizado=new Date().toISOString();cacheD();modeTxt();if(!HAS)return;pend=true;clearTimeout(tSave);tSave=setTimeout(envia,900)}
@@ -889,6 +895,49 @@ CAN=false;document.body.classList.add('noedit');
     const a=D[c]||(D[c]=[]);const i=a.findIndex(x=>x.id===id);const n={...v,id};i<0?a.push(n):a[i]=n;emit(c);salvar();return Promise.resolve()},
   del:(c,id)=>{if(!CONT.includes(c))return local.del(c,id);if(!CAN)return Promise.reject(new Error('somente o dono edita'));
     D[c]=(D[c]||[]).filter(x=>x.id!==id);emit(c);salvar();return Promise.resolve()}};
+ 
+ /* ---------- Gestão: documento próprio (guia/gestao), editável com a senha da Gestão ---------- */
+ const GMAIL='gestao@guia-do-novato.app';
+ const GDOC=()=>'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(CFG.projectId)+'/databases/(default)/documents/guia/gestao';
+ let G=ls.get('ck_gestao',null)||{eventos:[],atualizado:''};
+ if(!(G.eventos||[]).length&&(D.eventos||[]).length)G={eventos:JSON.parse(JSON.stringify(D.eventos)),atualizado:''};
+ const GW=[];const gEmit=()=>GW.forEach(f=>f());const gCache=()=>ls.set('ck_gestao',G);
+ let gtok=null,gtokExp=0;const dirty=new Set(),gone=new Set();let gT=null;
+ async function gToken(){if(CAN)return idToken();if(gtok&&Date.now()<gtokExp-60000)return gtok;const rt=ls.get('ck_rtg',null);if(!rt)throw new Error('Digite a senha da Gestão de novo');
+   const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(CFG.apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
+   const j=await r.json();if(!r.ok)throw new Error('Senha expirada, digite de novo');gtok=j.id_token;gtokExp=Date.now()+(+j.expires_in||3600)*1000;ls.set('ck_rtg',j.refresh_token);return gtok}
+ async function gLogin(pin){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(CFG.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:GMAIL,password:'pupus'+pin,returnSecureToken:true})});
+   const j=await r.json();if(!r.ok)throw new Error(/PASSWORD|CREDENTIAL|EMAIL/.test(j?.error?.message||'')?'Senha errada':/TOO_MANY/.test(j?.error?.message||'')?'Muitas tentativas. Espere um pouco.':'Não deu para entrar');gtok=j.idToken;gtokExp=Date.now()+(+j.expiresIn||3600)*1000;ls.set('ck_rtg',j.refreshToken)}
+ const setG=on=>{CANG=on;document.body.classList.toggle('nogest',!on);render()};
+ async function gGet(){const r=await fetch(GDOC()+'?key='+encodeURIComponent(CFG.apiKey));if(r.status===404)return null;if(!r.ok)throw new Error('erro '+r.status);const j=await r.json();
+   return{eventos:JSON.parse(j?.fields?.json?.stringValue||'[]'),atualizado:j?.fields?.atualizado?.stringValue||''}}
+ async function gBuscar(){if(!HAS||BK||navigator.onLine===false||dirty.size||gone.size)return;try{const v=await gGet();if(v&&v.atualizado>(G.atualizado||'')){G=v;gCache();gEmit()}}catch(e){}}
+ async function gEnvia(){if(!dirty.size&&!gone.size)return;if(BK){G.atualizado=new Date().toISOString();gCache();dirty.clear();gone.clear();return}
+   try{const t=await gToken();let rem=null;try{rem=await gGet()}catch(e){}
+     const base=rem?rem.eventos:[];const mine=new Map(G.eventos.map(x=>[x.id,x]));
+     let out=base.filter(x=>!gone.has(x.id)&&!dirty.has(x.id));dirty.forEach(id=>{if(mine.has(id))out.push(mine.get(id))});
+     const at=new Date().toISOString();
+     const r=await fetch(GDOC()+'?updateMask.fieldPaths=json&updateMask.fieldPaths=atualizado',{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(out)},atualizado:{stringValue:at}}})});
+     if(!r.ok)throw new Error(r.status===403?'sem permissão (confira as regras do Firebase)':'erro '+r.status);
+     dirty.clear();gone.clear();G={eventos:out,atualizado:at};gCache();gEmit();toast('Gestão salva · todos recebem')}
+   catch(e){toast('Não enviou a Gestão: '+e.message+'. Tento de novo na próxima mudança.')}}
+ const gSalvar=()=>{gCache();if(!HAS)return;clearTimeout(gT);gT=setTimeout(gEnvia,900)};
+ window.GEST={sair(){localStorage.removeItem('ck_rtg');gtok=null;setG(CAN)}};
+ const st0=store;
+ store={watch:(c,q,cb)=>{if(c==='eventos'){const f=()=>cb((G.eventos||[]).map(x=>({...x})));GW.push(f);f();return}return st0.watch(c,q,cb)},
+  set:(c,id,v)=>{if(c!=='eventos')return st0.set(c,id,v);if(!CANG)return Promise.reject(new Error('digite a senha da Gestão'));
+    const a=G.eventos||(G.eventos=[]);const i=a.findIndex(x=>x.id===id);const n=JSON.parse(JSON.stringify({...v,id}));i<0?a.push(n):a[i]=n;dirty.add(id);gone.delete(id);gEmit();gSalvar();return Promise.resolve()},
+  del:(c,id)=>{if(c!=='eventos')return st0.del(c,id);if(!CANG)return Promise.reject(new Error('digite a senha da Gestão'));
+    G.eventos=(G.eventos||[]).filter(x=>x.id!==id);gone.add(id);dirty.delete(id);gEmit();gSalvar();return Promise.resolve()}};
+ if((G.eventos||[]).length&&!G.atualizado&&CAN){G.eventos.forEach(x=>dirty.add(x.id));}
+ $('#gpinc').onclick=()=>$('#gpin').classList.remove('on');
+ $('#gpinf').addEventListener('submit',async e=>{e.preventDefault();const pin=$('#gpinv').value.trim();$('#gpine').textContent='Entrando…';
+   if(BK){$('#gpine').textContent='No modo teste, use o Gerenciar';return}
+   if(!HAS){$('#gpine').textContent='Só funciona no app publicado';return}
+   try{await gLogin(pin);$('#gpinv').value='';$('#gpin').classList.remove('on');setG(true);toast('Gestão liberada');if(dirty.size||gone.size)gEnvia()}catch(err){$('#gpine').textContent=err.message}});
+ gBuscar();addEventListener('online',()=>{gBuscar();gEnvia()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')gBuscar()});
+ setInterval(()=>{if(st.tab==='gestao'&&document.visibilityState==='visible')gBuscar()},20000);
+
  modeTxt();subscribe();buscar();addEventListener('online',()=>{buscar();if(pend)envia()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')buscar()});
  if(!BK&&HAS&&ls.get('ck_rt',null))setOwner(true);
