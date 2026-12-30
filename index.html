@@ -650,7 +650,7 @@ function vGestao(){
   G.ev=null;
   const hoje=new Date().toISOString().slice(0,10);
   const fut=st.eventos.filter(x=>(x.data||'9')>=hoje).reverse(),pas=st.eventos.filter(x=>(x.data||'9')<hoje);
-  const card=x=>{const t=evTot(x);return `<button class="card" data-gev="${esc(x.id)}"><div class="row"><h3>${esc(x.nome||'Evento')}</h3>${t.pp!=null?`<span class="pct">${esc(money(t.pp))}</span>`:''}</div><p>${esc(dataBR(x.data))}${x.hora?' · '+esc(x.hora):''}</p><div class="meta">${t.pes||0} pessoas · ${(x.mesas||[]).length} mesas · ${t.lug} lugares</div></button>`};
+  const card=x=>{const t=evTot(x);return `<button class="card" data-gev="${esc(x.id)}"><div class="row"><h3>${esc(x.nome||'Evento')}</h3>${t.pp!=null?`<span class="pct">${esc(money(t.pp))}</span>`:''}</div><p>${esc(dataBR(x.data))}${x.hora?' · '+esc(x.hora):''}</p><div class="meta">${t.pes||0} pessoa${t.pes===1?'':'s'} · ${(x.mesas||[]).length} mesa${(x.mesas||[]).length===1?'':'s'} · ${t.lug} ${t.lug===1?'lugar':'lugares'}</div></button>`};
   return `<button class="back" data-gtop="">← Gestão</button><div class="ph"><div><h2>Eventos</h2><p class="intro">Toque num evento para ver o mapa de mesas.</p></div><button class="btn" data-gnew>+ Evento</button><button class="btn ghost" data-glock>🔒 Editar</button></div>`+gLockBar()+
    (st.eventos.length?'':'<div class="empty"><p>Nenhum evento ainda.</p></div>')+
    (fut.length?`<h3 class="cat">Próximos</h3><div class="cards">${fut.map(card).join('')}</div>`:'')+
@@ -906,8 +906,18 @@ CAN=false;document.body.classList.add('noedit');CANG=!!(window.BACKEND?0:ls.get(
  async function gToken(){if(CAN)return idToken();if(gtok&&Date.now()<gtokExp-60000)return gtok;const rt=ls.get('ck_rtg',null);if(!rt)throw new Error('Digite a senha da Gestão de novo');
    const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(CFG.apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
    const j=await r.json();if(!r.ok)throw new Error('Senha expirada, digite de novo');gtok=j.id_token;gtokExp=Date.now()+(+j.expires_in||3600)*1000;ls.set('ck_rtg',j.refresh_token);return gtok}
- async function gLogin(pin){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(CFG.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:GMAIL,password:'pupus'+pin,returnSecureToken:true})});
-   const j=await r.json();if(!r.ok)throw new Error(/PASSWORD|CREDENTIAL|EMAIL/.test(j?.error?.message||'')?'Senha errada':/TOO_MANY/.test(j?.error?.message||'')?'Muitas tentativas. Espere um pouco.':'Não deu para entrar');gtok=j.idToken;gtokExp=Date.now()+(+j.expiresIn||3600)*1000;ls.set('ck_rtg',j.refreshToken)}
+ const GH='b6ea79a62bffc23dddcfd783a51d4be7f28d2cc7025c3627389d699290b1248a';
+ async function pinOk(pin){try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('guia-novato:'+pin));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')===GH}catch(e){return false}}
+ async function gAuth(kind,pin){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+kind+'?key='+encodeURIComponent(CFG.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:GMAIL,password:'pupus'+pin,returnSecureToken:true})});return{ok:r.ok,j:await r.json().catch(()=>({}))}}
+ async function gLogin(pin){
+   if(!await pinOk(pin))throw new Error('Senha errada');
+   let {ok,j}=await gAuth('signInWithPassword',pin);
+   if(!ok){const m=j?.error?.message||'';
+     if(/TOO_MANY/.test(m))throw new Error('Muitas tentativas. Espere uns minutos.');
+     // primeira vez: o próprio app cria a conta interna da Gestão
+     ({ok,j}=await gAuth('signUp',pin));
+     if(!ok){const m2=j?.error?.message||'';throw new Error(/EMAIL_EXISTS/.test(m2)?'A conta interna da Gestão já existe com outra senha. Me avise para eu ajustar.':/OPERATION_NOT_ALLOWED|ADMIN_ONLY/.test(m2)?'O login por e-mail está desligado no Firebase.':'Não deu para entrar ('+(m2||m)+')')}}
+   gtok=j.idToken;gtokExp=Date.now()+(+j.expiresIn||3600)*1000;ls.set('ck_rtg',j.refreshToken)}
  const setG=on=>{CANG=on;document.body.classList.toggle('nogest',!on);render()};
  async function gGet(){const r=await fetch(GDOC()+'?key='+encodeURIComponent(CFG.apiKey));if(r.status===404)return null;if(!r.ok)throw new Error('erro '+r.status);const j=await r.json();
    return{eventos:JSON.parse(j?.fields?.json?.stringValue||'[]'),atualizado:j?.fields?.atualizado?.stringValue||''}}
